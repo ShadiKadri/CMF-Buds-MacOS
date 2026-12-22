@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buds Deck</title>
+<style>
+:root{
+  --bg:#0e0f11; --panel:#17191c; --panel2:#1f2226; --line:#2a2e33;
+  --text:#eceef0; --muted:#8b9198; --accent:#ff6a1a; --accent-ink:#1a0d05;
+  --ok:#35c46f; --warn:#f0b429; --bad:#e5484d;
+  --radius:16px;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .dot{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px #ff6a1a22}
+.brand h1{font-size:18px;margin:0;letter-spacing:.02em}
+.brand small{color:var(--muted);display:block;font-size:12px}
+.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.status i{width:8px;height:8px;border-radius:50%;background:#555}
+.status.on i{background:var(--ok)}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:8px 16px;cursor:pointer;transition:.15s}
+.btn:hover{border-color:#3a3f45}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:5px 12px;font-size:13px}
+
+/* connect screen */
+#connectView{display:grid;place-items:center;min-height:70vh;text-align:center}
+#connectView .card{max-width:520px}
+#connectView h2{font-size:28px;margin:0 0 8px}
+#connectView p{color:var(--muted);margin:0 0 20px}
+.row-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.note{margin-top:22px;font-size:13px;color:var(--muted);text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.note ol{margin:6px 0 0;padding-left:18px}
+.err{color:var(--bad);margin-top:14px;font-size:14px;min-height:20px}
+
+/* main */
+#mainView{display:none}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.card h3{margin:0 0 12px;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.span2{grid-column:1/-1}
+
+.battery{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.bat{background:var(--panel2);border-radius:12px;padding:12px}
+.bat .lbl{color:var(--muted);font-size:12px}
+.bat .pct{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:5px;background:#2b2f34;border-radius:3px;margin-top:8px;overflow:hidden}
+.bar b{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+.bat.low .bar b{background:var(--bad)}
+.chg{color:var(--warn);font-size:12px;margin-left:4px}
+.syncing .bat .pct,.syncing .bat .bar b{opacity:.4;transition:opacity .3s}
+
+.seg{display:flex;background:var(--panel2);border-radius:999px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{flex:1;background:none;border:0;border-radius:999px;padding:9px 10px;cursor:pointer;color:var(--muted);white-space:nowrap}
+.seg button.sel{background:var(--text);color:#111;font-weight:600}
+.seg.small button{padding:6px 8px;font-size:13px}
+.sub{margin-top:12px}
+.sublabel{font-size:12px;color:var(--muted);margin:0 0 6px}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;color:var(--muted)}
+.chip.sel{background:var(--text);border-color:var(--text);color:#111;font-weight:600}
+
+.eqsliders{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.eqs{background:var(--panel2);border-radius:12px;padding:10px;text-align:center}
+.eqs output{display:block;font-weight:600;font-variant-numeric:tabular-nums}
+.eqs label{font-size:12px;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.toggle:first-of-type{border-top:0}
+.toggle .t{font-weight:500}
+.toggle .d{font-size:12px;color:var(--muted)}
+.sw{position:relative;width:44px;height:26px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#3a3f45;border-radius:999px;transition:.2s;cursor:pointer}
+.sw span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+span{background:var(--accent)}
+.sw input:checked+span:before{transform:translateX(18px)}
+
+.gtabs{margin-bottom:12px}
+.gest{display:grid;grid-template-columns:1fr minmax(0,1.3fr);gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.gest:first-child{border-top:0}
+.gest .t{font-weight:500}
+.gest .d{font-size:12px;color:var(--muted)}
+select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+.cycle{grid-column:1/-1;display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);padding-left:2px}
+.cycle label{display:flex;gap:6px;align-items:center}
+.cycle input{accent-color:var(--accent)}
+
+.findrow{display:flex;gap:10px;flex-wrap:wrap}
+.fit{display:flex;gap:10px;margin-top:10px}
+.fit div{flex:1;background:var(--panel2);border-radius:10px;padding:10px;font-size:13px}
+.fit b{display:block;font-size:15px}
+.good{color:var(--ok)}.adj{color:var(--warn)}.nd{color:var(--muted)}
+
+.devlist{list-style:none;margin:8px 0 0;padding:0}
+.devlist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.devlist small{color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-variant-numeric:tabular-nums}
+.hidden{display:none!important}
+
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,80px);background:#2a2e33;border:1px solid #3a3f45;padding:10px 16px;border-radius:12px;font-size:14px;transition:.25s;opacity:0;max-width:calc(100vw - 32px)}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.demo-badge{background:#ff6a1a22;color:var(--accent);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600;margin-left:6px}
+details.log{margin-top:14px}
+details.log summary{cursor:pointer;color:var(--muted);font-size:13px}
+details.log pre{max-height:220px;overflow:auto;background:#0a0b0c;border-radius:10px;padding:10px;font-size:11px;color:#9aa3ab;white-space:pre-wrap;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><div class="dot"></div><div><h1>Buds Deck <span id="demoBadge" class="demo-badge hidden">DEMO</span></h1><small>Controller for CMF Buds Pro 2 on Mac</small></div></div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <div id="status" class="status"><i></i><span>Not connected</span></div>
+      <button id="disconnectBtn" class="btn sm hidden">Disconnect</button>
+    </div>
+  </header>
+
+  <!-- ===== Connect ===== -->
+  <section id="connectView">
+    <div class="card" style="border:0;background:none">
+      <h2>Connect your buds</h2>
+      <p>Pair the CMF Buds Pro 2 with your Mac first (System Settings → Bluetooth), then connect here.</p>
+      <div class="row-btns">
+        <button id="connectBtn" class="btn primary">Connect buds</button>
+        <button id="demoBtn" class="btn">Try demo</button>
+      </div>
+      <div style="margin-top:10px"><button id="resetBtn" class="btn sm">Reset connection</button></div>
+      <div id="connectErr" class="err"></div>
+      <div class="note">
+        <b>Needs Chrome, Edge, Brave or Arc on macOS</b> (Safari and Firefox don't support Web Serial).
+        <ol>
+          <li>Keep the buds connected to the Mac as an audio device.</li>
+          <li>Click <i>Connect buds</i> and pick <b>CMF Buds Pro 2</b> from the list.</li>
+          <li>If the model can't be detected, you'll be asked to pick the variant.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Main ===== -->
+  <section id="mainView">
+    <div class="grid">
+      <div class="card span2">
+        <h3>Battery</h3>
+        <div class="battery">
+          <div class="bat" id="bat-l"><div class="lbl">Left</div><div class="pct">—</div><div class="bar"><b></b></div></div>
+          <div class="bat" id="bat-r"><div class="lbl">Right</div><div class="pct">—</div><div class="bar"><b></b></div></div>
+          <div class="bat" id="bat-c"><div class="lbl">Case</div><div class="pct">—</div><div class="bar"><b></b></div></div>
+        </div>
+      </div>
+
+      <div class="card span2">
+        <h3>Noise control</h3>
+        <div class="seg" id="ancMode">
+          <button data-mode="nc">Noise cancellation</button>
+          <button data-mode="tr">Transparency</button>
+          <button data-mode="off">Off</button>
+        </div>
+        <div class="sub" id="ancLevelWrap">
+          <p class="sublabel">Cancellation strength</p>
+          <div class="seg small" id="ancLevel">
+            <button data-v="1">High</button>
+            <button data-v="2">Mid</button>
+            <button data-v="3">Low</button>
+            <button data-v="4">Adaptive</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card span2">
+        <h3>Equalizer</h3>
+        <div class="chips" id="eqPresets">
+          <button class="chip" data-v="0">Dirac Opteo</button>
+          <button class="chip" data-v="3">Pop</button>
+          <button class="chip" data-v="1">Rock</button>
+          <button class="chip" data-v="5">Classical</button>
+          <button class="chip" data-v="2">Electronic</button>
+          <button class="chip" data-v="4">Enhance vocals</button>
+          <button class="chip" data-v="6">Custom</button>
+        </div>
+        <div class="eqsliders hidden" id="customEq">
+          <div class="eqs"><label>Bass</label><input type="range" min="-6" max="6" step="1" value="0" data-band="bass"><output>0 dB</output></div>
+          <div class="eqs"><label>Mid</label><input type="range" min="-6" max="6" step="1" value="0" data-band="mid"><output>0 dB</output></div>
+          <div class="eqs"><label>Treble</label><input type="range" min="-6" max="6" step="1" value="0" data-band="treble"><output>0 dB</output></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Sound</h3>
+        <div class="toggle"><div><div class="t">Ultra Bass</div><div class="d">Boosts low frequencies</div></div>
+          <label class="sw"><input type="checkbox" id="bassOn"><span></span></label></div>
+        <div id="bassLevelWrap" class="sub">
+          <p class="sublabel">Bass level: <b id="bassLevelLbl">1</b></p>
+          <input type="range" id="bassLevel" min="1" max="5" step="1" value="1">
+        </div>
+        <div class="toggle"><div><div class="t">Spatial audio</div><div class="d">Fixed spatial sound</div></div>
+          <label class="sw"><input type="checkbox" id="spatial"><span></span></label></div>
+      </div>
+
+      <div class="card">
+        <h3>Settings</h3>
+        <div class="toggle"><div><div class="t">In-ear detection</div><div class="d">Pause when you take a bud out</div></div>
+          <label class="sw"><input type="checkbox" id="inEar"><span></span></label></div>
+        <div class="toggle"><div><div class="t">Low lag mode</div><div class="d">Lower latency for games and video</div></div>
+          <label class="sw"><input type="checkbox" id="lowLag"><span></span></label></div>
+        <div class="toggle"><div><div class="t">Dual connection</div><div class="d">Connect to two devices at once (buds may restart)</div></div>
+          <label class="sw"><input type="checkbox" id="dual"><span></span></label></div>
+        <ul class="devlist" id="dualList"></ul>
+      </div>
+
+      <div class="card span2">
+        <h3>Controls</h3>
+        <div class="seg small gtabs" id="gestureSide">
+          <button data-side="l" class="sel">Left bud</button>
+          <button data-side="r">Right bud</button>
+          <button data-side="case">Case dial</button>
+        </div>
+        <div id="gestureRows"></div>
+      </div>
+
+      <div class="card">
+        <h3>Find my buds</h3>
+        <p class="sublabel">Plays a loud tone. Take the buds out of your ears first.</p>
+        <div class="findrow">
+          <button class="btn" id="ringL">Ring left</button>
+          <button class="btn" id="ringR">Ring right</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Ear tip fit test</h3>
+        <p class="sublabel">Wear both buds, stay quiet, then start the test.</p>
+        <button class="btn" id="fitBtn">Start test</button>
+        <div class="fit"><div>Left<b id="fitL" class="nd">—</b></div><div>Right<b id="fitR" class="nd">—</b></div></div>
+      </div>
+
+      <div class="card span2">
+        <h3>Device</h3>
+        <dl class="kv">
+          <dt>Model</dt><dd id="infoModel">—</dd>
+          <dt>Firmware</dt><dd id="infoFw">—</dd>
+          <dt>Audio codec</dt><dd id="infoCodec">—</dd>
+        </dl>
+        <details class="log"><summary>Protocol log</summary><pre id="log"></pre></details>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =========================================================================
+   Protocol (Nothing / CMF serial protocol over Bluetooth RFCOMM)
+   Frame: 55 60 01 | cmd(LE16) | len(LE16) | opId | payload | crc16(LE)
+   ========================================================================= */
+const SPP_UUID = "aeac4a03-dff5-498f-843a-34487cf133eb";
+const FASTPAIR_UUID = "df21fe2c-2515-4fdb-8886-f12c4d67927c";
+
+// Fast Pair model ids → variant ("base" picks protocol quirks)
+const MODELS = {
+  F29566:{base:"B172",color:"Dark Grey"}, CA36A6:{base:"B172",color:"Light Grey"},
+  A7B220:{base:"B172",color:"Orange"},    "2B353E":{base:"B172",color:"Blue"},
+  "2F45F5":{base:"B172",color:"Dark Grey"},E1BE45:{base:"B172",color:"Light Grey"},
+  "1253C0":{base:"B172",color:"Orange"},  "0F1A4F":{base:"B172",color:"Blue"},
+  F51D3D:{base:"B195",color:"Dark Grey"}, A544CE:{base:"B195",color:"Light Grey"},
+  "9EAC04":{base:"B195",color:"Orange"},  "1D07D4":{base:"B195",color:"Blue"},
+  "53BFE6":{base:"B195",color:"Green"},   "072714":{base:"B195",color:"Pink"},
+};
+
+const CMD = {
+  // reads (response comes back with bit 15 cleared, e.g. 0xC007 -> 0x4007)
+  BATTERY:0xC007, IN_EAR:0xC00E, GESTURES:0xC018, ANC:0xC01E, DUAL_ON:0xC027, DUAL_LIST:0xC028,
+  CODEC:0xC029, LATENCY:0xC041, FIRMWARE:0xC042, CUSTOM_EQ:0xC044, BASS:0xC04E, SPATIAL:0xC04F, EQ_MODE:0xC050,
+  // writes (ack is cmd & 0x7FFF with same op id)
+  RING:0xF002, SET_GESTURE:0xF003, SET_IN_EAR:0xF004, SET_TIME:0xF00A, SET_ANC:0xF00F, FIT_TEST:0xF014,
+  SET_DUAL_ON:0xF01A, SET_DUAL_CONNECT:0xF01B, SET_CODEC:0xF01C, SET_EQ_MODE:0xF01D,
+  SET_LATENCY:0xF040, SET_CUSTOM_EQ:0xF041, SET_BASS:0xF051, SET_SPATIAL:0xF052,
+};
+
+function crc16(buf){ let c=0xFFFF; for(const b of buf){ c^=b; for(let j=0;j<8;j++) c=(c&1)?((c>>1)^0xA001):(c>>1);} return c; }
+const hex = a => Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");
+
+function buildFrame(cmd, payload, op){
+  const head=[0x55,0x60,0x01,cmd&0xFF,(cmd>>8)&0xFF,payload.length&0xFF,(payload.length>>8)&0xFF,op&0xFF,...payload];
+  const c=crc16(head); return new Uint8Array([...head,c&0xFF,c>>8]);
+}
+
+function createReassembler(onFrame){
+  let buf=new Uint8Array(0);
+  return chunk=>{
+    const m=new Uint8Array(buf.length+chunk.length); m.set(buf); m.set(chunk,buf.length); buf=m;
+    let o=0;
+    while(o<buf.length){
+      if(buf[o]!==0x55){o++;continue;}
+      if(buf.length-o<8) break;
+      const len=buf[o+5]|(buf[o+6]<<8);
+      if(len>4096){o++;continue;}
+      const crcLen=(buf[o+1]&0x20)?2:0, total=8+len+crcLen;
+      if(buf.length-o<total) break;
+      const f=buf.slice(o,o+total);
+      if(crcLen && crc16(f.subarray(0,total-2))!==(f[total-2]|(f[total-1]<<8))){o++;continue;}
+      o+=total; try{onFrame(f);}catch(e){console.error(e);}
+    }
+    buf=buf.slice(o);
+  };
+}
+
+// EQ floats: little-endian float32 (with the firmware's odd sign quirk for tiny values)
+function f32le(v){ const b=new Uint8Array(4); new DataView(b.buffer).setFloat32(0,v,true); return [...b]; }
+function readF32(bytes){
+  const a=[...bytes].reverse();
+  let neg=false;
+  if(a[0]===0&&a[1]===0&&a[2]===0&&(a[3]&0x80)){a[3]&=0x7f;neg=true;}
+  const v=new DataView(new Uint8Array(a).buffer).getFloat32(0,false);
+  return neg?-v:v;
+}
+
+/* =========================================================================
+   Connection layer
+   ========================================================================= */
+class Link {
+  constructor(onFrame,onClose){ this.onFrame=onFrame; this.onClose=onClose; this.op=0; this.setQ=[]; this.inflight=null; this.wq=Promise.resolve(); }
+  send(cmd,payload=[]){
+    this.op=this.op>=255?1:this.op+1;
+    const frame=buildFrame(cmd,payload,this.op);
+    if((cmd&0xFF00)===0xF000){ this.setQ.push({cmd,op:this.op,frame}); this.pump(); }
+    else this.write(frame);
+  }
+  pump(){
+    if(this.inflight||!this.setQ.length) return;
+    const e=this.setQ.shift(); this.inflight=e;
+    e.timer=setTimeout(()=>{ log("no ack for 0x"+e.cmd.toString(16)); this.inflight=null; this.pump(); },2000);
+    this.write(e.frame);
+  }
+  gotFrame(f){
+    const cmd=f[3]|(f[4]<<8), op=f[7];
+    const e=this.inflight;
+    if(e && !(cmd&0x8000) && (cmd&0x7FFF)===(e.cmd&0x7FFF) && op===e.op){ clearTimeout(e.timer); this.inflight=null; this.pump(); }
+    this.onFrame(cmd,f.subarray(8,8+(f[5]|(f[6]<<8))));
+  }
+  reset(){ if(this.inflight) clearTimeout(this.inflight.timer); this.inflight=null; this.setQ=[]; }
+}
+
+class SerialLink extends Link {
+  async open(port){
+    this.port=port;
+    await openWithRetry(port,{baudRate:9600,bufferSize:2048});
+    this.reader=port.readable.getReader();
+    const push=createReassembler(f=>{ log("RX "+hex(f)); this.gotFrame(f); });
+    (async()=>{
+      try{ while(true){ const {value,done}=await this.reader.read(); if(done) break; if(value) push(value); } }
+      catch(e){ console.warn("serial lost",e); }
+      finally{ try{this.reader.releaseLock();}catch{} this.reset(); try{await port.close();}catch{} this.onClose(); }
+    })();
+  }
+  write(frame){
+    log("TX "+hex(frame));
+    this.wq=this.wq.then(async()=>{
+      if(!this.port?.writable) return;
+      let w=null;
+      try{ w=this.port.writable.getWriter(); await w.write(frame); }
+      catch(e){ log("write failed: "+e.message); }
+      finally{ if(w){ try{ await w.close(); }catch{} } }
+    }).catch(()=>{}); // never let one failed write block every later command
+  }
+  async close(){ try{ await this.reader?.cancel(); }catch{} }
+}
+
+/* Demo: a simulated pair of buds that speaks the same protocol */
+class DemoLink extends Link {
+  constructor(onFrame,onClose){
+    super(onFrame,onClose);
+    this.s={anc:[1,1,0],eq:0,custom:[0,0,0],bass:[1,4],inEar:1,lat:2,spatial:[0,0],dual:1,codec:0,
+      gest:[[2,1,2,2],[2,1,3,8],[2,1,7,22],[2,1,9,18],[3,1,2,2],[3,1,3,9],[3,1,7,22],[3,1,9,19],
+            [4,1,1,2],[4,1,2,9],[4,1,3,8],[4,1,7,22],[4,1,10,23],[4,9,2,3],[4,9,3,26]]};
+    this.timer=setInterval(()=>this.push(0xE001,this.batt()),15000);
+  }
+  batt(){ return [3,2,82,3,79,4,0x80|61]; }
+  open(){}
+  push(cmd,p,op=0){ const f=buildFrame(cmd,p,op); setTimeout(()=>{ log("RX "+hex(f)); this.gotFrame(f); },40+Math.random()*60); }
+  write(frame){
+    log("TX "+hex(frame));
+    const cmd=frame[3]|(frame[4]<<8), op=frame[7], p=[...frame.subarray(8,frame.length-2)], s=this.s, r=c=>c&0x7FFF;
+    const reply=(pl)=>this.push(r(cmd),pl,op);
+    switch(cmd){
+      case CMD.BATTERY: return reply(this.batt());
+      case CMD.ANC: return reply([1,s.anc[1],0]);
+      case CMD.EQ_MODE: return reply([s.eq,0]);
+      case CMD.FIRMWARE: return reply([..."1.0.1.52 (demo)"].map(c=>c.charCodeAt(0)));
+      case CMD.IN_EAR: return reply([1,1,s.inEar]);
+      case CMD.LATENCY: return reply([s.lat]);
+      case CMD.GESTURES: return reply([s.gest.length,...s.gest.flat()]);
+      case CMD.BASS: return reply([s.bass[0],s.bass[1]]);
+      case CMD.SPATIAL: return reply(s.spatial);
+      case CMD.DUAL_ON: return reply([s.dual]);
+      case CMD.DUAL_LIST: {
+        if(p[0]>0) return reply([0,0,0]);
+        const dev=(flags,mac,name)=>{const n=[...new TextEncoder().encode(name)];return [flags,...mac,n.length,...n];};
+        return reply([0,0,2,...dev(0x11,[0xA4,0x83,0xE7,0x10,0x22,0x5C],"MacBook Pro"),...dev(0x00,[0x3C,0x22,0xFB,0x91,0x04,0xAA],"Phone")]);
+      }
+      case CMD.CODEC: return reply([s.codec]);
+      case CMD.CUSTOM_EQ: {
+        const [b,m,t]=s.custom, band=(type,g,fq,q)=>[type,...f32le(g),...f32le(fq),...f32le(q)];
+        return reply([3,...f32le(-Math.max(0,b,m,t)),...band(1,m,980,.7),...band(2,t,6900,1),...band(0,b,140,.8),0,0,0,0,0,0,0,0,0]);
+      }
+      // writes: update state + ack
+      case CMD.SET_ANC: s.anc=p; reply([]); return this.push(0xE003,[1,p[1],0]);
+      case CMD.SET_EQ_MODE: s.eq=p[0]; return reply([]);
+      case CMD.SET_CUSTOM_EQ: { const g=i=>Math.round(readF32(p.slice(6+i*13,10+i*13))); s.custom=[g(2),g(0),g(1)]; return reply([]); }
+      case CMD.SET_BASS: s.bass=p; return reply([]);
+      case CMD.SET_IN_EAR: s.inEar=p[2]; return reply([]);
+      case CMD.SET_LATENCY: s.lat=p[0]; return reply([]);
+      case CMD.SET_SPATIAL: s.spatial=p; return reply([]);
+      case CMD.SET_DUAL_ON: s.dual=p[0]; return reply([]);
+      case CMD.SET_GESTURE: { const [,d,b,t,a]=p; const g=s.gest.find(x=>x[0]===d&&x[1]===b&&x[2]===t); if(g) g[3]=a; return reply([]); }
+      case CMD.FIT_TEST: reply([]); return setTimeout(()=>this.push(0xE00D,[0,1]),1800);
+      default: if((cmd&0xFF00)===0xF000) reply([]);
+    }
+  }
+  async close(){ clearInterval(this.timer); this.reset(); this.onClose(); }
+}
+
+/* =========================================================================
+   App state + handlers
+   ========================================================================= */
+let link=null, variant="B172", demo=false;
+const st={ ancMode:null, ancLevel:1, eq:null, custom:[0,0,0], gestures:[], dualList:[], gSide:"l" };
+const $=id=>document.getElementById(id);
+let logT0=performance.now();
+const logEl=$("log"); function log(m){ if(!logEl) return; logEl.textContent+="["+Math.round(performance.now()-logT0)+"ms] "+m+"\n"; if(logEl.textContent.length>40000) logEl.textContent=logEl.textContent.slice(-30000); logEl.scrollTop=1e9; }
+let toastT; function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600); }
+const send=(c,p)=>link&&link.send(c,p);
+const threeStageBass=()=>variant==="B195";
+
+const HANDLERS={
+  0xC007:readBattery, 0xE001:readBattery,
+  0xC01E:readANC, 0xE003:readANC,
+  0xC050:p=>{ st.eq=p[0]; renderEQ(); if(p[0]===6&&!replaying) read(CMD.CUSTOM_EQ); },
+  0xC044:readCustomEQ,
+  0xC042:p=>{ $("infoFw").textContent=String.fromCharCode(...p); },
+  0xC00E:p=>{ $("inEar").checked=p[2]===1; },
+  0xC041:p=>{ $("lowLag").checked=p[0]===1; },
+  0xC018:readGestures,
+  0xC04E:readBass,
+  0xC04F:p=>{ $("spatial").checked=(p[0]||0)!==0; },
+  0xC027:p=>{ $("dual").checked=p[0]===1; },
+  0xC028:readDualList,
+  0xE00E:()=>{ st.dualList=[]; read(CMD.DUAL_LIST,[0]); },
+  0xC029:p=>{ $("infoCodec").textContent=["AAC","LHDC","LDAC"][p[0]]||"AAC"; },
+  0xE00D:p=>{ fitResult($("fitL"),p[0]); fitResult($("fitR"),p[1]); },
+};
+function onFrame(cmd,payload){
+  const k=cmd|0x8000;
+  settleRead(k); cacheFrame(k,payload);
+  const h=HANDLERS[k]; if(h) h(payload);
+}
+
+/* ---- reads that get re-asked if the buds don't answer (they often drop the first few after connecting) ---- */
+const pending=new Map();
+let startupSent=false, syncTimer=null;
+function read(cmd,payload=[]){
+  if(!link) return;
+  const old=pending.get(cmd); if(old) clearTimeout(old.timer);
+  const e={payload,tries:1};
+  const arm=()=>{ e.timer=setTimeout(()=>{
+    if(!link||pending.get(cmd)!==e) return;
+    if(e.tries>=4){ pending.delete(cmd); log("no reply to 0x"+cmd.toString(16)+", giving up"); checkSynced(); return; }
+    e.tries++; log("no reply to 0x"+cmd.toString(16)+", asking again"); send(cmd,e.payload); arm();
+  },900); };
+  pending.set(cmd,e); send(cmd,payload); arm();
+}
+function settleRead(k){ const e=pending.get(k); if(e){ clearTimeout(e.timer); pending.delete(k); } checkSynced(); }
+function checkSynced(){ if(startupSent&&pending.size===0) finishSync(); }
+function finishSync(){
+  clearTimeout(syncTimer); $("mainView").classList.remove("syncing");
+  if(link) $("status").querySelector("span").textContent=demo?"Demo device":"Connected";
+}
+
+/* ---- last-known state, shown instantly on the next connect ---- */
+const CACHE_KEY="budsdeck.cache";
+const CACHEABLE=new Set([0xC007,0xC01E,0xC050,0xC044,0xC042,0xC00E,0xC041,0xC018,0xC04E,0xC04F,0xC027,0xC029]);
+const PUSH_TO_READ={0xE001:0xC007,0xE003:0xC01E};
+let replaying=false;
+function cacheFrame(k,payload){
+  if(demo||replaying) return;
+  k=PUSH_TO_READ[k]||k; if(!CACHEABLE.has(k)) return;
+  try{ const c=JSON.parse(localStorage.getItem(CACHE_KEY)||"{}"); c[k]=hex(payload); localStorage.setItem(CACHE_KEY,JSON.stringify(c)); }catch{}
+}
+function replayCache(){
+  let c; try{ c=JSON.parse(localStorage.getItem(CACHE_KEY)||"{}"); }catch{ return; }
+  replaying=true;
+  for(const [k,h] of Object.entries(c)){
+    const p=new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16)));
+    try{ HANDLERS[+k]?.(p); }catch(e){ console.warn(e); }
+  }
+  replaying=false;
+}
+
+function readBattery(p){
+  const ids={2:"l",3:"r",4:"c"}; const seen=new Set();
+  for(let i=0;i<p[0];i++){
+    const k=ids[p[1+i*2]], v=p[2+i*2]; if(!k) continue; seen.add(k);
+    const lvl=v&0x7F, chg=!!(v&0x80), el=$("bat-"+k);
+    el.querySelector(".pct").innerHTML=lvl+"%"+(chg?'<span class="chg">⚡ charging</span>':"");
+    el.querySelector(".bar b").style.width=lvl+"%";
+    el.classList.toggle("low",lvl<=15);
+  }
+  for(const k of ["l","r","c"]) if(!seen.has(k)){ const el=$("bat-"+k); el.querySelector(".pct").textContent="—"; el.querySelector(".bar b").style.width="0"; }
+}
+
+function readANC(p){
+  for(let i=0;i+1<p.length;i+=3){
+    const type=p[i], v=p[i+1];
+    if(type===1){
+      if(v>=1&&v<=4){ st.ancMode="nc"; st.ancLevel=v; }
+      else if(v===0||v===5) st.ancMode="off";
+      else if(v===7||v===0xFE) st.ancMode="tr";
+    } else if(type===2&&v>=1&&v<=4) st.ancLevel=v;
+  }
+  renderANC();
+}
+function renderANC(){
+  document.querySelectorAll("#ancMode button").forEach(b=>b.classList.toggle("sel",b.dataset.mode===st.ancMode));
+  document.querySelectorAll("#ancLevel button").forEach(b=>b.classList.toggle("sel",+b.dataset.v===st.ancLevel));
+  $("ancLevelWrap").classList.toggle("hidden",st.ancMode!=="nc");
+}
+function setANC(mode,level){
+  const v= mode==="off"?5 : mode==="tr"?7 : level;
+  st.ancMode=mode; if(mode==="nc") st.ancLevel=level; renderANC();
+  send(CMD.SET_ANC,[1,v,0]);
+}
+
+function renderEQ(){
+  document.querySelectorAll("#eqPresets .chip").forEach(c=>c.classList.toggle("sel",+c.dataset.v===st.eq));
+  $("customEq").classList.toggle("hidden",st.eq!==6);
+}
+function readCustomEQ(p){
+  // bands on the wire: [mid(peak), treble(high shelf), bass(low shelf)]
+  const lv=[0,1,2].map(i=>readF32(p.slice(6+i*13,10+i*13)));
+  st.custom=[Math.round(lv[2]),Math.round(lv[0]),Math.round(lv[1])];
+  document.querySelectorAll("#customEq input").forEach((inp,i)=>{ inp.value=st.custom[i]; inp.nextElementSibling.textContent=fmtDb(st.custom[i]); });
+}
+const fmtDb=v=>(v>0?"+":"")+v+" dB";
+function sendCustomEQ(){
+  const [bass,mid,treble]=st.custom;
+  const bands=[[1,mid,980,.7],[2,treble,6900,1],[0,bass,140,.8]];
+  const pkt=[bands.length,...f32le(-Math.max(0,bass,mid,treble))];
+  for(const [t,g,fq,q] of bands) pkt.push(t,...f32le(g),...f32le(fq),...f32le(q));
+  for(let i=0;i<bands.length;i++) pkt.push(0,0,0);
+  send(CMD.SET_CUSTOM_EQ,pkt);
+}
+
+const BASS3=[0,5,10];
+function readBass(p){
+  $("bassOn").checked=p[0]===1;
+  $("bassLevel").value= threeStageBass()? Math.max(0,BASS3.indexOf(p[1])) : Math.max(1,Math.round(p[1]/2));
+  updBassLbl();
+}
+function updBassLbl(){ $("bassLevelLbl").textContent=$("bassLevel").value; $("bassLevelWrap").classList.toggle("hidden",!$("bassOn").checked); }
+function sendBass(){
+  const lv=+$("bassLevel").value, on=$("bassOn").checked;
+  send(CMD.SET_BASS,[on?1:0, threeStageBass()?BASS3[lv]:lv*2]); updBassLbl();
+}
+
+/* ---- gestures ---- */
+const ANC_CYCLE={10:[1,1,1],20:[0,1,1],21:[1,0,1],22:[1,1,0]}; // [transparency, noise cancellation, off]
+const NOISE={label:"Noise control",codes:[10,20,21,22]};
+const BUD_SLOTS=[
+  {type:2,btn:1,name:"Double tap",note:"Also answers calls",opts:[[2,"Play / Pause"],[8,"Skip back"],[9,"Skip forward"],[11,"Voice assistant"],[1,"No action"]]},
+  {type:3,btn:1,name:"Triple tap",note:"Also hangs up / declines calls",opts:[[8,"Skip back"],[9,"Skip forward"],[11,"Voice assistant"],[1,"No action"]]},
+  {type:7,btn:1,name:"Tap & hold",opts:[[NOISE,"Noise control"],[11,"Voice assistant"],[1,"No action"]]},
+  {type:9,btn:1,name:"Double tap & hold",opts:[[18,"Volume up"],[19,"Volume down"],[11,"Voice assistant"],[1,"No action"]]},
+];
+const CASE_OPTS=[[2,"Play / Pause"],[9,"Skip forward"],[8,"Skip back"],[11,"Voice assistant"],[17,"Low lag mode on/off"],[1,"No action"]];
+const CASE_SLOTS=[
+  {type:1,btn:1,name:"Single press",opts:CASE_OPTS},
+  {type:2,btn:1,name:"Double press",opts:CASE_OPTS},
+  {type:3,btn:1,name:"Triple press",opts:CASE_OPTS},
+  {type:7,btn:1,name:"Press & hold",opts:[[NOISE,"Noise control"],[11,"Voice assistant"],[17,"Low lag mode on/off"],[1,"No action"]]},
+  {type:10,btn:1,name:"Rotate dial",opts:[[23,"Volume control"],[1,"No action"]]},
+  {type:2,btn:9,name:"Double press (calls)",opts:[[3,"Answer calls"],[25,"Answer / mute mic in calls"],[1,"No action"]]},
+  {type:3,btn:9,name:"Triple press (calls)",opts:[[26,"Hang up / decline"],[1,"No action"]]},
+];
+const DEV={l:2,r:3,case:4};
+
+function readGestures(p){
+  st.gestures=[]; for(let i=0;i<p[0];i++) st.gestures.push({dev:p[1+i*4],btn:p[2+i*4],type:p[3+i*4],act:p[4+i*4]});
+  renderGestures();
+}
+function curAction(dev,slot){ return st.gestures.find(g=>g.dev===dev&&g.btn===slot.btn&&g.type===slot.type)?.act; }
+function renderGestures(){
+  const side=st.gSide, dev=DEV[side], slots=side==="case"?CASE_SLOTS:BUD_SLOTS, box=$("gestureRows");
+  box.innerHTML="";
+  slots.forEach((slot,si)=>{
+    const act=curAction(dev,slot), isNoise=ANC_CYCLE[act]!==undefined;
+    const row=document.createElement("div"); row.className="gest";
+    row.innerHTML=`<div><div class="t">${slot.name}</div>${slot.note?`<div class="d">${slot.note}</div>`:""}</div>`;
+    const sel=document.createElement("select");
+    slot.opts.forEach(([code,label],i)=>{
+      const o=document.createElement("option"); o.value=i; o.textContent=label;
+      if(code===NOISE? isNoise : code===act) o.selected=true;
+      sel.appendChild(o);
+    });
+    if(act===undefined){ const o=document.createElement("option"); o.textContent="—"; o.selected=true; o.disabled=true; sel.prepend(o); }
+    row.appendChild(sel);
+    let cyc=null;
+    if(slot.opts.some(o=>o[0]===NOISE)){
+      cyc=document.createElement("div"); cyc.className="cycle"+(isNoise?"":" hidden");
+      const cur=ANC_CYCLE[act]||[1,1,0];
+      ["Transparency","Noise cancellation","Off"].forEach((n,i)=>{ cyc.insertAdjacentHTML("beforeend",`<label><input type="checkbox" ${cur[i]?"checked":""}> ${n}</label>`); });
+      row.appendChild(cyc);
+      cyc.addEventListener("change",e=>{
+        const v=[...cyc.querySelectorAll("input")].map(x=>x.checked?1:0);
+        const code=+Object.keys(ANC_CYCLE).find(k=>ANC_CYCLE[k].join()===v.join());
+        if(!code){ e.target.checked=true; toast("Choose at least two modes to cycle"); return; }
+        writeGesture(side,slot,code);
+      });
+    }
+    sel.addEventListener("change",()=>{
+      const [code]=slot.opts[+sel.value];
+      if(code===NOISE){ cyc.classList.remove("hidden"); const v=[...cyc.querySelectorAll("input")].map(x=>x.checked?1:0);
+        writeGesture(side,slot,+Object.keys(ANC_CYCLE).find(k=>ANC_CYCLE[k].join()===v.join())||22); }
+      else { cyc&&cyc.classList.add("hidden"); writeGesture(side,slot,code); }
+    });
+    box.appendChild(row);
+  });
+}
+function writeGesture(side,slot,code){
+  const dev=DEV[side];
+  send(CMD.SET_GESTURE,[1,dev,slot.btn,slot.type,code]);
+  const g=st.gestures.find(x=>x.dev===dev&&x.btn===slot.btn&&x.type===slot.type);
+  if(g) g.act=code; else st.gestures.push({dev,btn:slot.btn,type:slot.type,act:code});
+  toast("Control updated");
+}
+
+/* ---- dual connection ---- */
+function readDualList(p){
+  if(p.length<3) return;
+  let o=3, added=false;
+  for(let i=0;i<p[2]&&o+8<=p.length;i++){
+    const flags=p[o], mac=[...p.slice(o+1,o+7)].map(b=>b.toString(16).padStart(2,"0").toUpperCase()).join(":");
+    const nl=p[o+7]&0x7f, name=new TextDecoder().decode(p.slice(o+8,o+8+nl));
+    const d={mac,name,self:(flags&0xf0)!==0,connected:(flags&0x0f)!==0};
+    const ix=st.dualList.findIndex(x=>x.mac===mac); if(ix>=0) st.dualList[ix]=d; else {st.dualList.push(d); added=true;}
+    o+=8+nl;
+  }
+  if(added && st.dualList.length<20 && !replaying) read(CMD.DUAL_LIST,[st.dualList.length]);
+  renderDual();
+}
+function renderDual(){
+  const ul=$("dualList"); ul.innerHTML="";
+  for(const d of st.dualList){
+    const li=document.createElement("li");
+    li.innerHTML=`<span>${escapeHtml(d.name||d.mac)} ${d.self?"<small>(this Mac)</small>":""}<br><small>${d.connected?"Connected":"Not connected"}</small></span>`;
+    if(!d.self){ const b=document.createElement("button"); b.className="btn sm"; b.textContent=d.connected?"Disconnect":"Connect";
+      b.onclick=()=>{ send(CMD.SET_DUAL_CONNECT,[d.connected?0:1,...d.mac.split(":").map(h=>parseInt(h,16))]); toast((d.connected?"Disconnecting ":"Connecting ")+(d.name||"device")); setTimeout(()=>{st.dualList=[];send(CMD.DUAL_LIST,[0]);},2500); };
+      li.appendChild(b); }
+    ul.appendChild(li);
+  }
+}
+const escapeHtml=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function fitResult(el,v){
+  const m={0:["Good fit","good"],1:["Adjust / try another tip","adj"],2:["Not detected","nd"]}[v]||["Unknown ("+v+")","nd"];
+  el.textContent=m[0]; el.className=m[1];
+}
+
+/* =========================================================================
+   Connect flow
+   ========================================================================= */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const MODEL_KEY="budsdeck.model";
+function loadSavedModel(){ try{ return JSON.parse(localStorage.getItem(MODEL_KEY)); }catch{ return null; } }
+function saveModel(m){ try{ localStorage.setItem(MODEL_KEY,JSON.stringify(m)); }catch{} }
+
+// macOS sometimes refuses to reopen a Bluetooth channel that was only just closed
+// (page reload, reconnect, or right after the model-detect channel). Wait and retry.
+async function openWithRetry(port,opts,tries=5){
+  for(let i=1;;i++){
+    try{ await port.open(opts); return; }
+    catch(e){
+      if(e.name==="InvalidStateError"){ try{ await port.close(); }catch{} }   // still open from before
+      if(i>=tries) throw e;
+      setStatus(`Bluetooth busy, retrying (${i}/${tries-1})…`);
+      await sleep(1500*i);
+    }
+  }
+}
+function setStatus(t){ $("connectErr").style.color="var(--muted)"; $("connectErr").textContent=t; }
+function setError(t){ $("connectErr").style.color=""; $("connectErr").textContent=t; }
+
+async function detectModel(){
+  // Same trick as ear (web): the Fast Pair RFCOMM channel sends a 7-byte frame carrying the model id.
+  const fp=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:[SPP_UUID,FASTPAIR_UUID],filters:[{bluetoothServiceClassId:FASTPAIR_UUID}]});
+  let id=null;
+  try{
+    await openWithRetry(fp,{baudRate:9600},3);
+    const r=fp.readable.getReader();
+    const timeout=setTimeout(()=>r.cancel().catch(()=>{}),4000);
+    try{ while(true){ const {value,done}=await r.read(); if(done) break; if(value&&value.length===7){ id=hex(value).substring(8,14).toUpperCase(); break; } } }
+    finally{ clearTimeout(timeout); r.releaseLock(); }
+  }catch(e){ console.warn("model detect failed",e); }
+  try{ await fp.close(); }catch{}
+  await sleep(1200); // let macOS tear the channel down before opening the control channel
+  return id;
+}
+
+async function connect(){
+  setError("");
+  if(!("serial" in navigator)){ setError("This browser can't talk to Bluetooth devices. Open this page in Chrome, Edge, Brave or Arc."); return; }
+  $("connectBtn").disabled=true;
+  try{
+    let port=(await navigator.serial.getPorts()).find(p=>p.getInfo().bluetoothServiceClassId===SPP_UUID);
+    let model=loadSavedModel();
+    // First time (or after a reset): pick the buds and read the model id. Afterwards reuse the
+    // already-allowed port directly, so there is no picker and no extra channel to open.
+    if(!port||!model){
+      setStatus("Pick your buds in the list…");
+      const id=await detectModel();
+      if(id&&MODELS[id]) model={id,...MODELS[id]};
+      else {
+        const b195=confirm("Couldn't read the model id"+(id?` (${id})`:"")+".\n\nIs this the newer CMF Buds Pro 2 (2025 batch, green/pink colors available)?\nOK = newer (B195), Cancel = original (B172).");
+        model={id:id||"",base:b195?"B195":"B172",color:""};
+      }
+      saveModel(model);
+      port=(await navigator.serial.getPorts()).find(p=>p.getInfo().bluetoothServiceClassId===SPP_UUID)
+        || await navigator.serial.requestPort({allowedBluetoothServiceClassIds:[SPP_UUID],filters:[{bluetoothServiceClassId:SPP_UUID}]});
+    }
+    variant=model.base;
+    $("infoModel").textContent="CMF Buds Pro 2"+(model.color?" · "+model.color:"")+(model.id?` (${model.id})`:` (${model.base})`);
+    setStatus("Connecting…");
+    link=new SerialLink(onFrame,onDisconnected);
+    await link.open(port);
+    setError(""); demo=false; onConnected();
+  }catch(e){
+    console.error(e); link=null;
+    setError(e.name==="NotFoundError" ? "No device selected."
+      : "Couldn't connect: "+e.message+" The buds' control channel is still held by an earlier session. Fix: quit the browser completely (⌘Q, not just the tab), put the buds in the case and close the lid for 10 seconds, take them out, then reopen this page. Also close any ear (web) tab and the Nothing X app on your phone.");
+  }finally{ $("connectBtn").disabled=false; }
+}
+
+async function resetConnection(){
+  try{ localStorage.removeItem(MODEL_KEY); }catch{}
+  for(const p of await navigator.serial.getPorts()){ try{ await p.close(); }catch{} try{ await p.forget(); }catch{} }
+  setStatus("Connection reset. Click Connect buds and choose your buds again.");
+}
+
+// Release the Bluetooth channel when the tab closes or reloads, so the next open isn't refused.
+window.addEventListener("pagehide",()=>{ if(link&&!demo) link.close(); });
+
+function startDemo(){ demo=true; variant="B172"; link=new DemoLink(onFrame,onDisconnected); $("infoModel").textContent="CMF Buds Pro 2 · Orange (demo)"; onConnected(); }
+
+async function onConnected(){
+  $("connectView").style.display="none"; $("mainView").style.display="block";
+  $("status").classList.add("on"); $("status").querySelector("span").textContent=demo?"Demo device":"Connected";
+  $("disconnectBtn").classList.remove("hidden"); $("demoBadge").classList.toggle("hidden",!demo);
+  $("bassLevel").min=threeStageBass()?0:1; $("bassLevel").max=threeStageBass()?2:5;
+  // Show what we knew last time right away; live values replace it as they arrive.
+  if(!demo) replayCache();
+  renderGestures();
+  $("mainView").classList.add("syncing");
+  $("status").querySelector("span").textContent="Updating…";
+  startupSent=false;
+  logT0=performance.now(); log("connected");
+  // Most visible things first. Reads are re-asked automatically if the buds miss them.
+  const steps=[CMD.BATTERY,CMD.ANC,CMD.EQ_MODE,CMD.BASS,CMD.IN_EAR,CMD.LATENCY,CMD.SPATIAL,CMD.GESTURES,
+    CMD.FIRMWARE,CMD.DUAL_ON,CMD.CODEC];
+  const me=link;
+  for(const c of steps){ if(link!==me) return; read(c); await sleep(60); }
+  if(link!==me) return;
+  read(CMD.DUAL_LIST,[0]);
+  const t=Math.floor(Date.now()/1000);
+  send(CMD.SET_TIME,[(t>>>24)&255,(t>>16)&255,(t>>8)&255,t&255]);
+  startupSent=true; checkSynced();
+  syncTimer=setTimeout(finishSync,8000);
+  st.batteryTimer=setInterval(()=>read(CMD.BATTERY),30000);
+}
+function onDisconnected(){
+  clearInterval(st.batteryTimer); clearTimeout(syncTimer); link=null;
+  for(const e of pending.values()) clearTimeout(e.timer); pending.clear();
+  $("connectView").style.display=""; $("mainView").style.display="none";
+  $("status").classList.remove("on"); $("status").querySelector("span").textContent="Not connected";
+  $("disconnectBtn").classList.add("hidden"); $("demoBadge").classList.add("hidden");
+}
+
+/* =========================================================================
+   UI wiring
+   ========================================================================= */
+$("connectBtn").onclick=connect;
+$("demoBtn").onclick=startDemo;
+$("resetBtn").onclick=resetConnection;
+$("disconnectBtn").onclick=()=>link&&link.close();
+document.querySelectorAll("#ancMode button").forEach(b=>b.onclick=()=>setANC(b.dataset.mode,st.ancLevel||1));
+document.querySelectorAll("#ancLevel button").forEach(b=>b.onclick=()=>setANC("nc",+b.dataset.v));
+document.querySelectorAll("#eqPresets .chip").forEach(c=>c.onclick=()=>{
+  st.eq=+c.dataset.v; renderEQ(); send(CMD.SET_EQ_MODE,[st.eq,0]); if(st.eq===6) send(CMD.CUSTOM_EQ);
+});
+document.querySelectorAll("#customEq input").forEach((inp,i)=>{
+  inp.oninput=()=>{ inp.nextElementSibling.textContent=fmtDb(+inp.value); };
+  inp.onchange=()=>{ st.custom[i]=+inp.value; sendCustomEQ(); };
+});
+$("bassOn").onchange=sendBass;
+$("bassLevel").oninput=updBassLbl;
+$("bassLevel").onchange=sendBass;
+$("spatial").onchange=e=>send(CMD.SET_SPATIAL,e.target.checked?[1,0]:[0,0]);
+$("inEar").onchange=e=>send(CMD.SET_IN_EAR,[1,1,e.target.checked?1:0]);
+$("lowLag").onchange=e=>send(CMD.SET_LATENCY,[e.target.checked?1:2,0]);
+$("dual").onchange=e=>{ send(CMD.SET_DUAL_ON,[e.target.checked?1:0]); toast("Dual connection "+(e.target.checked?"on":"off")+" — the buds may restart"); };
+document.querySelectorAll("#gestureSide button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#gestureSide button").forEach(x=>x.classList.toggle("sel",x===b));
+  st.gSide=b.dataset.side; renderGestures();
+});
+function ringToggle(btn,side){
+  const on=btn.dataset.on!=="1"; btn.dataset.on=on?"1":"0";
+  btn.textContent=(on?"Stop ":"Ring ")+(side===2?"left":"right");
+  btn.classList.toggle("primary",on);
+  send(CMD.RING,[side,on?1:0]);
+}
+$("ringL").onclick=e=>ringToggle(e.currentTarget,2);
+$("ringR").onclick=e=>ringToggle(e.currentTarget,3);
+$("fitBtn").onclick=()=>{ $("fitL").textContent=$("fitR").textContent="Testing…"; $("fitL").className=$("fitR").className="nd"; send(CMD.FIT_TEST,[1]); };
+</script>
+</body>
+</html>
